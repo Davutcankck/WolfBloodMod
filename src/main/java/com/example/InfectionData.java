@@ -152,6 +152,14 @@ public class InfectionData extends SavedData {
         }
     }
 
+    public boolean hasChaosSeal(UUID uuid) {
+        return isChaosUnlocked(uuid);
+    }
+
+    public void setChaosSeal(UUID uuid, boolean val) {
+        setChaosUnlocked(uuid, val);
+    }
+
     // ================= KAYDETME / YÜKLEME =================
 
     @Override

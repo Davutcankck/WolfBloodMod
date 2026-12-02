@@ -128,8 +128,8 @@ public class WolfSkillPassives {
 
         WolfProgression.senkronla(killer, data);
 
-        // Kan Banyosu Yeteneği (blood_bath): Öldürünce yenilenme ve hız
-        if (skills.contains("blood_bath")) {
+        // Kan Banyosu Yeteneği (kan_banyosu): Öldürünce yenilenme ve hız
+        if (skills.contains("kan_banyosu")) {
             killer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1, false, true, true));
             killer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, true, true));
             killer.serverLevel().sendParticles(ParticleTypes.CRIMSON_SPORE,
@@ -146,8 +146,8 @@ public class WolfSkillPassives {
 
         Set<String> skills = data.getSkillIds(uuid);
 
-        // Hayvani Refleks (beast_reflex): %15 ihtimalle hasardan tamamen sıyrıl
-        if (skills.contains("beast_reflex") && source.getEntity() != null) {
+        // Hayvani Refleks (hayvani_refleks): %15 ihtimalle hasardan tamamen sıyrıl
+        if (skills.contains("hayvani_refleks") && source.getEntity() != null) {
             if (player.getRandom().nextFloat() < 0.15f) {
                 player.serverLevel().playSound(null, player.blockPosition(),
                         SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.8f);
@@ -158,8 +158,8 @@ public class WolfSkillPassives {
             }
         }
 
-        // Tüy Düşüşü (feather_fall): Düşme hasarını önle veya hafiflet
-        if (skills.contains("feather_fall") && source.is(DamageTypeTags.IS_FALL)) {
+        // Tüy Düşüşü (tuy_dususu): Düşme hasarını önle veya hafiflet
+        if (skills.contains("tuy_dususu") && source.is(DamageTypeTags.IS_FALL)) {
             if (amount <= 10.0f) {
                 player.serverLevel().sendParticles(ParticleTypes.CLOUD,
                         player.getX(), player.getY() + 0.2, player.getZ(), 8, 0.3, 0.1, 0.3, 0.02);
@@ -167,8 +167,8 @@ public class WolfSkillPassives {
             }
         }
 
-        // Gölge Sıyrılması (shadow_dash): Hasar aldığında hız patlaması ve kısa görünmezlik (10sn bekleme)
-        if (skills.contains("shadow_dash")) {
+        // Gölge Sıyrılması (golge_siyrilma): Hasar aldığında hız patlaması ve kısa görünmezlik (10sn bekleme)
+        if (skills.contains("golge_siyrilma")) {
             long simdi = player.serverLevel().getGameTime();
             Long son = GOLGE_SIYRILMA_BEKLEME.get(uuid);
             if (son == null || simdi - son > 200) {
@@ -192,35 +192,35 @@ public class WolfSkillPassives {
 
         Set<String> skills = data.getSkillIds(uuid);
 
-        // Avcının Ziyafeti (hunters_feast): Verilen hasarın %15'i can olarak döner (Lifesteal)
-        if (skills.contains("hunters_feast")) {
+        // Avcının Şöleni (avcinin_soleni): Verilen hasarın %15'i can olarak döner (Lifesteal)
+        if (skills.contains("avcinin_soleni")) {
             float canCalma = Math.max(0.5f, amount * 0.15f);
             attacker.heal(canCalma);
             attacker.serverLevel().sendParticles(ParticleTypes.HEART,
                     attacker.getX(), attacker.getY() + 1.2, attacker.getZ(), 2, 0.2, 0.2, 0.2, 0.0);
         }
 
-        // Derin Yırtık (deep_rend): Kanama etkisi
-        if (skills.contains("deep_rend")) {
+        // Derin Yırtık (derin_yirtik): Kanama etkisi
+        if (skills.contains("derin_yirtik")) {
             victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 0, false, false, true));
             attacker.serverLevel().sendParticles(ParticleTypes.CRIMSON_SPORE,
                     victim.getX(), victim.getY() + 0.8, victim.getZ(), 8, 0.2, 0.3, 0.2, 0.05);
         }
 
-        // Savaş Kudurusu (battle_frenzy): Vuruş yaptıkça saldırı hızı artar (Acele)
-        if (skills.contains("battle_frenzy")) {
+        // Savaş Kudurusu (savas_kudurusu): Vuruş yaptıkça saldırı hızı artar (Acele)
+        if (skills.contains("savas_kudurusu")) {
             attacker.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 1, false, false, false));
         }
 
-        // Hiçlik Dokunuşu (void_touch): Zırhı yok sayan büyü hasarı
-        if (skills.contains("void_touch")) {
+        // Hiçlik Pençesi (hiclik_pencesi): Zırhı yok sayan büyü hasarı
+        if (skills.contains("hiclik_pencesi")) {
             victim.hurt(attacker.damageSources().magic(), amount * 0.25f);
             attacker.serverLevel().sendParticles(ParticleTypes.PORTAL,
                     victim.getX(), victim.getY() + 0.8, victim.getZ(), 6, 0.2, 0.3, 0.2, 0.1);
         }
 
-        // Yırtıcı Dehşet (predator_terror): Düşük canlı hedeflere infaz vuruşu
-        if (skills.contains("predator_terror") && victim.getHealth() / victim.getMaxHealth() <= 0.25f) {
+        // Yırtıcı Dehşet (yirtici_dehset): Düşük canlı hedeflere infaz vuruşu
+        if (skills.contains("yirtici_dehset") && victim.getHealth() / victim.getMaxHealth() <= 0.25f) {
             victim.hurt(attacker.damageSources().playerAttack(attacker), amount * 0.5f);
             attacker.serverLevel().playSound(null, victim.blockPosition(),
                     SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.8f);
@@ -228,8 +228,8 @@ public class WolfSkillPassives {
                     victim.getX(), victim.getY() + 0.8, victim.getZ(), 15, 0.3, 0.4, 0.3, 0.1);
         }
 
-        // Kaos Patlaması (chaos_burst): Alan hasarı
-        if (skills.contains("chaos_burst")) {
+        // Kaos Patlaması (kaos_patlamasi): Alan hasarı
+        if (skills.contains("kaos_patlamasi")) {
             AABB alan = victim.getBoundingBox().inflate(3.5);
             for (LivingEntity cevredekiler : attacker.serverLevel().getEntitiesOfClass(LivingEntity.class, alan)) {
                 if (cevredekiler != attacker && cevredekiler != victim
@@ -241,8 +241,8 @@ public class WolfSkillPassives {
             }
         }
 
-        // Kaosun Enkarnasyonu (chaos_ultimate): Dönüşmüş formda hedefe körlük/zayıflık
-        if (skills.contains("chaos_ultimate") && data.isTransformed(uuid)) {
+        // Kaosun Enkarnasyonu (kaosun_enkarnasyonu): Dönüşmüş formda hedefe körlük/zayıflık
+        if (skills.contains("kaosun_enkarnasyonu") && data.isTransformed(uuid)) {
             victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, true));
             victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1, false, false, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, false, false));
@@ -260,39 +260,39 @@ public class WolfSkillPassives {
 
             Set<String> skills = data.getSkillIds(uuid);
 
-            // Vahşi Uyanış / Kurt Hissi: Karanlıkta veya geceleri Gece Görüşü
-            if (skills.contains("wild_awakening") || skills.contains("wolf_sense")) {
+            // Vahşi Uyanış / Hayvani Çeviklik: Karanlıkta veya geceleri Gece Görüşü
+            if (WolfSkill.VAHSI_UYANIS.acikMi(skills) || skills.contains("vahsi_uyanis") || skills.contains("hayvani_ceviklik")) {
                 if (player.serverLevel().isNight() || player.serverLevel().getRawBrightness(player.blockPosition(), 0) < 6) {
                     player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, false, false, false));
                 }
             }
 
-            // Zincir Kırma (chain_breaker): Yavaşlatma ve zayıflıkları anında temizle
-            if (skills.contains("chain_breaker")) {
+            // Gölge Adım (golge_adim): Yavaşlatma ve zayıflıkları anında temizle
+            if (skills.contains("golge_adim")) {
                 player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
                 player.removeEffect(MobEffects.WEAKNESS);
                 player.removeEffect(MobEffects.DIG_SLOWDOWN);
             }
 
-            // Vahşi Öfke (berserk_rage): Can %50'nin altına indiğinde Güç etkisi
-            if (skills.contains("berserk_rage")) {
+            // Avcının Ziyafeti (avcinin_ziyafeti): Can %50'nin altına indiğinde Güç etkisi
+            if (skills.contains("avcinin_ziyafeti")) {
                 if (player.getHealth() <= player.getMaxHealth() * 0.5f) {
                     player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 1, false, false, true));
                 }
             }
 
-            // Rüzgar Adımı (wind_step): Koşarken Zıplama Desteği
-            if (skills.contains("wind_step") && player.isSprinting()) {
+            // Rüzgar Adımı (ruzgar_adimi): Koşarken Zıplama Desteği
+            if (skills.contains("ruzgar_adimi") && player.isSprinting()) {
                 player.addEffect(new MobEffectInstance(MobEffects.JUMP, 40, 0, false, false, false));
             }
 
-            // Göksel Kurt (celestial_wolf): Sürekli hafif Zıplama Desteği
-            if (skills.contains("celestial_wolf")) {
+            // Göksel Kurt (goksel_kurt): Sürekli hafif Zıplama Desteği
+            if (skills.contains("goksel_kurt")) {
                 player.addEffect(new MobEffectInstance(MobEffects.JUMP, 40, 1, false, false, false));
             }
 
-            // Sürü Bağlantısı (pack_bond): Yakındaki kurtlar oyuncuya düşman olmaz
-            if (skills.contains("pack_bond")) {
+            // Yırtıcı İçgüdü (yirtici_icgudu): Yakındaki kurtlar oyuncuya düşman olmaz
+            if (skills.contains("yirtici_icgudu")) {
                 AABB kurtAlani = player.getBoundingBox().inflate(12.0);
                 for (Wolf kurt : player.serverLevel().getEntitiesOfClass(Wolf.class, kurtAlani)) {
                     if (kurt.getTarget() == player) {
@@ -311,10 +311,10 @@ public class WolfSkillPassives {
 
         Set<String> skills = data.getSkillIds(uuid);
 
-        // 1. Ekstra Can (wild_awakening + alpha_wolf)
+        // 1. Ekstra Can (vahsi_uyanis + alfa_kurdu)
         double ekstraCan = 0.0;
-        if (skills.contains("wild_awakening")) ekstraCan += 4.0;
-        if (skills.contains("alpha_wolf"))      ekstraCan += 6.0;
+        if (WolfSkill.VAHSI_UYANIS.acikMi(skills) || skills.contains("vahsi_uyanis")) ekstraCan += 4.0;
+        if (skills.contains("alfa_kurdu"))      ekstraCan += 6.0;
 
         AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
         if (healthAttr != null) {
@@ -325,10 +325,10 @@ public class WolfSkillPassives {
             }
         }
 
-        // 2. Saldırı Hasarı (sharp_claws + alpha_wolf)
+        // 2. Saldırı Hasarı (keskin_penceler + alfa_kurdu)
         double ekstraHasar = 0.0;
-        if (skills.contains("sharp_claws")) ekstraHasar += 3.0;
-        if (skills.contains("alpha_wolf"))  ekstraHasar += 2.5;
+        if (skills.contains("keskin_penceler")) ekstraHasar += 3.0;
+        if (skills.contains("alfa_kurdu"))      ekstraHasar += 2.5;
 
         AttributeInstance dmgAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmgAttr != null) {
@@ -339,10 +339,10 @@ public class WolfSkillPassives {
             }
         }
 
-        // 3. Hareket Hızı (moon_lightness + alpha_wolf)
+        // 3. Hareket Hızı (ayin_hafifligi + alfa_kurdu)
         double ekstraHizOrani = 0.0;
-        if (skills.contains("moon_lightness")) ekstraHizOrani += 0.15;
-        if (skills.contains("alpha_wolf"))     ekstraHizOrani += 0.10;
+        if (skills.contains("ayin_hafifligi")) ekstraHizOrani += 0.15;
+        if (skills.contains("alfa_kurdu"))     ekstraHizOrani += 0.10;
 
         AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speedAttr != null) {
@@ -353,9 +353,9 @@ public class WolfSkillPassives {
             }
         }
 
-        // 4. Zırh Sertliği (predator_intuition)
+        // 4. Zırh Sertliği (yirtici_icgudu)
         double ekstraZirhSertligi = 0.0;
-        if (skills.contains("predator_intuition")) ekstraZirhSertligi += 2.0;
+        if (skills.contains("yirtici_icgudu")) ekstraZirhSertligi += 2.0;
 
         AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR_TOUGHNESS);
         if (armorAttr != null) {

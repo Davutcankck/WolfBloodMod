@@ -55,14 +55,32 @@ public enum WolfSkill {
     AVCININ_ZIYAFETI   ("avcinin_ziyafeti",    Dal.KAOS,  -1, 6, 1,  9,  "Avcının Ziyafeti",     "Düşmanlarını katlettiğinde canını yenile.",                           "golge_adim"),
     HICLIK_PENCESI     ("hiclik_pencesi",      Dal.KAOS,   1, 5, 1,  8,  "Hiçlik Pençesi",       "Pençelerin hedefin zırhını kısmen yok sayar.",                        "kaos_muhru"),
     KAOS_PATLAMASI     ("kaos_patlamasi",      Dal.KAOS,   1, 6, 1,  9,  "Kaos Patlaması",       "Vuruşlarında kaotik bir alan hasarı patlaması oluşturur.",             "hiclik_pencesi"),
-    KAOSUN_ENKARNASYONU("kaosun_enkarnasyonu", Dal.KAOS,   0, 7, 1, 10,  "Kaosun Enkarnasyonu",  "Kaos formunun mutlak zirvesi. Yıkıcı güç patlaması.",                  "avcinin_ziyafeti", "kaos_patlamasi");
+    KAOSUN_ENKARNASYONU("kaosun_enkarnasyonu", Dal.KAOS,   0, 7, 1, 10,  "Kaosun Enkarnasyonu",  "Kaos formunun mutlak zirvesi. Yıkıcı güç patlaması.",                  "avcinin_ziyafeti", "kaos_patlamasi"),
+
+    // ================= CEVIKLIK DALI =================
+    AYIN_HAFIFLIGI     ("ayin_hafifligi",      Dal.CEVIKLIK, -1, 3, 1, 3,  "Ayın Hafifliği",    "Bedenin hafifler. Hareket hızı artar.",              "alfa_kurdu"),
+    RUZGAR_ADIMI       ("ruzgar_adimi",        Dal.CEVIKLIK, -2, 3, 1, 4,  "Rüzgar Adımı",      "Ani hız patlaması ve çevik sprint yeteneği.",        "ayin_hafifligi"),
+    HAYVANI_REFLEKS    ("hayvani_refleks",     Dal.CEVIKLIK, -2, 4, 1, 5,  "Hayvani Refleks",   "Saldırılardan %15 ihtimalle sıyrılma şansı.",        "ruzgar_adimi"),
+    TUY_DUSUSU         ("tuy_dususu",          Dal.CEVIKLIK, -3, 4, 1, 6,  "Tüy Düşüşü",        "Yüksekten düşme hasarını büyük ölçüde azaltır.",     "hayvani_refleks"),
+    GOLGE_SIYRILMA     ("golge_siyrilma",      Dal.CEVIKLIK, -2, 5, 1, 7,  "Gölge Sıyrılması",  "Hasar aldığında kısa süreli dokunulmazlık ve hız.",   "hayvani_refleks"),
+    GOKSEL_KURT        ("goksel_kurt",         Dal.CEVIKLIK, -3, 5, 2, 8,  "Göksel Kurt",       "Ayın mutlak bereketi. Sınırsız çeviklik ve atiklik.","golge_siyrilma", "tuy_dususu"),
+
+    // ================= YIRTICI DALI =================
+    KESKIN_PENCELER    ("keskin_penceler",     Dal.YIRTICI,   1, 3, 1, 3,  "Keskin Pençeler",   "Pençelerin keskinleşir, temel yakın dövüş hasarın artar.", "alfa_kurdu"),
+    DERIN_YIRTIK       ("derin_yirtik",        Dal.YIRTICI,   2, 3, 1, 4,  "Derin Yırtık",      "Saldırılar hedefe 4 saniyelik kanama etkisi bırakır.",    "keskin_penceler"),
+    SAVAS_KUDURUSU     ("savas_kudurusu",      Dal.YIRTICI,   2, 4, 1, 5,  "Savaş Kudurusu",    "Art arda vurdukça saldırı hızın hızlanır.",                "derin_yirtik"),
+    AVCININ_SOLENI     ("avcinin_soleni",      Dal.YIRTICI,   3, 4, 1, 6,  "Avcının Şöleni",    "Vurduğun hasarın %15i sana can olarak döner.",             "savas_kudurusu"),
+    KAN_BANYOSU        ("kan_banyosu",         Dal.YIRTICI,   2, 5, 1, 7,  "Kan Banyosu",       "Bir düşmanı öldürdüğünde anında yenilenme kazanırsın.",    "savas_kudurusu"),
+    YIRTICI_DEHSET     ("yirtici_dehset",      Dal.YIRTICI,   3, 5, 2, 8,  "Yırtıcı Dehşet",    "Pençelerin ölümcül. Düşük canlı hedefleri biçer.",         "kan_banyosu", "avcinin_soleni");
 
     // ---------------------------------------------------------------------------------
 
     /** Dal: görsel renk ve mühür kuralı. */
     public enum Dal {
-        TEMEL("Temel", false, 0xFFFFD700), // Altın sarısı
-        KAOS ("Kaos",  true,  0xFFBA55D3); // Mor
+        TEMEL   ("Temel",      false, 0xFFFFD700), // Altın sarısı
+        KAOS    ("Kaos",       true,  0xFFBA55D3), // Mor
+        CEVIKLIK("Çeviklik",   false, 0xFFFFD700),
+        YIRTICI ("Yırtıcılık", false, 0xFFB22222);
 
         private final String ad;
         private final boolean muhurGerekli;

@@ -6,7 +6,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -14,33 +13,36 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
-// Dönüşmüş oyuncunun ellerine kemik rengi bıçak pençeleri çizer. WerewolfEarsLayer ile AYNI "ilerleme"
-// değerini (WolfClientState.getIlerleme) kullanır: dönüşürken pençeler elden büyüyerek çıkar.
-// Yerleşim ve şekil ayarları LycanPencelerModel'in en üstündeki sabitlerde.
-//
-// Parlama (istersen aç: TAM_PARLAK / HALE_VAR) iki katmanla yapılıyor (gerçek bloom yok, ona yaklaşık bir efekt):
-//  1) Gövde: tam parlaklıkta (karanlıkta bile ışır) normal çizim
-//  2) Hale: aynı model biraz büyütülmüş, eklemeli (additive) yarı saydam çizim, sadece parlak kısımlar belli olur
+/**
+ * 1. şahıs ve 3. şahıs için TEK KOORDİNAT KAYNAĞI (Arm Local Space) pençe katmanı.
+ *
+ * - 3. Şahıs: {@link #render} içinde `getParentModel().rightArm.translateAndRotate(poseStack)`
+ *   ve `leftArm.translateAndRotate(poseStack)` (Yarn: `arm.rotate(matrices)`) çağrılarak çizilir.
+ * - 1. Şahıs: `PlayerRenderer#renderHand` (Yarn: `renderArm`) TAIL mixin'inden aynı
+ *   {@link #renderArmClaw} metodu çağrılır.
+ */
 public class WerewolfClawsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
 
-    private static final ResourceLocation PENCE_TEXTURE =
+    public static final ResourceLocation PENCE_TEXTURE =
             new ResourceLocation("wolfblood", "textures/entity/lycan_pencesi.png");
 
-    // Genel boyut çarpanı. 1.0 = modelde tanımlı boyut. Hepsini birden büyütüp küçültmek için buradan oyna.
-    private static final float PENCE_OLCEGI = 0.6F;
-
-    // Parlama ayarları
-    private static final boolean TAM_PARLAK = false;    // true: karanlıkta da parlar. false: normal ışıkla gölgelenir
-    private static final boolean HALE_VAR = false;      // false yaparsan sadece gövde çizilir (halesiz)
-    private static final float HALE_BUYUKLUK = 1.18F;   // haleyi ne kadar büyüteceği
-    private static final float HALE_SAYDAMLIK = 0.35F;  // 0 = görünmez, 1 = tam parlak
-
     private final LycanPencelerModel<AbstractClientPlayer> pencelerModel;
+    private final boolean slim;
 
     public WerewolfClawsLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> context,
-                              EntityModelSet modelSet) {
+                              EntityModelSet modelSet,
+                              boolean slim) {
         super(context);
         this.pencelerModel = new LycanPencelerModel<>(modelSet.bakeLayer(WolfModelLayers.LYCAN_PENCE));
+        this.slim = slim;
+    }
+
+    public LycanPencelerModel<AbstractClientPlayer> getModel() {
+        return pencelerModel;
+    }
+
+    public boolean isSlim() {
+        return slim;
     }
 
     @Override
@@ -49,50 +51,51 @@ public class WerewolfClawsLayer extends RenderLayer<AbstractClientPlayer, Player
                        float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
 
         float ilerleme = WolfClientState.getIlerleme(player.getUUID(), partialTicks);
-        if (ilerleme <= 0f || player.isInvisible()) {
+        if (ilerleme <= 0.0F || player.isInvisible()) {
             return;
         }
 
-        PlayerModel<AbstractClientPlayer> oyuncuModeli = getParentModel();
-        int isik = TAM_PARLAK ? LightTexture.FULL_BRIGHT : packedLight;
-        float olcek = ilerleme * PENCE_OLCEGI;
+        PlayerModel<AbstractClientPlayer> model = getParentModel();
 
-        // 1) Gövde
-        olcekle(olcek);
-        VertexConsumer govde = buffer.getBuffer(RenderType.entityCutoutNoCull(PENCE_TEXTURE));
-        elleriCiz(poseStack, oyuncuModeli, govde, isik, 1.0F);
+        // 3. Şahıs Sağ Kol: kolun yerel uzayına geç (Yarn: rightArm.rotate(matrices))
+        poseStack.pushPose();
+        model.rightArm.translateAndRotate(poseStack);
+        renderArmClaw(poseStack, buffer, packedLight, false, ilerleme, false);
+        poseStack.popPose();
 
-        // 2) Hale (eklemeli, biraz büyütülmüş, yarı saydam)
-        if (HALE_VAR) {
-            olcekle(olcek * HALE_BUYUKLUK);
-            VertexConsumer hale = buffer.getBuffer(RenderType.eyes(PENCE_TEXTURE));
-            elleriCiz(poseStack, oyuncuModeli, hale, LightTexture.FULL_BRIGHT, HALE_SAYDAMLIK * ilerleme);
+        // 3. Şahıs Sol Kol: kolun yerel uzayına geç (Yarn: leftArm.rotate(matrices))
+        poseStack.pushPose();
+        model.leftArm.translateAndRotate(poseStack);
+        renderArmClaw(poseStack, buffer, packedLight, true, ilerleme, false);
+        poseStack.popPose();
+    }
+
+    /**
+     * Hem 3. şahıs FeatureRenderer hem de 1. şahıs {@code renderHand} (Yarn: {@code renderArm}) tarafından
+     * kolun yerel uzayına (`arm.translateAndRotate(poseStack)`) geçildikten hemen sonra çağrılan ortak metod.
+     *
+     * @param poseStack   Kolun yerel uzayındaki matris yığını
+     * @param buffer      Render buffer
+     * @param packedLight Işık değeri
+     * @param isLeft      Sol kol ise true, sağ kol ise false
+     * @param ilerleme    Dönüşüm ilerlemesi (0..1)
+     * @param firstPerson 1. şahıs ise opsiyonel ince ayar offset'ini uygular
+     */
+    public void renderArmClaw(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                              boolean isLeft, float ilerleme, boolean firstPerson) {
+        if (firstPerson && (LycanPencelerModel.FP_OFFSET_X != 0.0F
+                || LycanPencelerModel.FP_OFFSET_Y != 0.0F
+                || LycanPencelerModel.FP_OFFSET_Z != 0.0F)) {
+            float m = isLeft ? -1.0F : 1.0F;
+            poseStack.translate(
+                    (LycanPencelerModel.FP_OFFSET_X * m) / 16.0F,
+                    LycanPencelerModel.FP_OFFSET_Y / 16.0F,
+                    LycanPencelerModel.FP_OFFSET_Z / 16.0F
+            );
         }
-    }
 
-    private void elleriCiz(PoseStack poseStack, PlayerModel<AbstractClientPlayer> oyuncuModeli,
-                           VertexConsumer consumer, int isik, float alfa) {
-        // Sağ el: kolun omuz pivot'una git (kolun o anki sallanma açısı dahil), pençeleri çiz
-        poseStack.pushPose();
-        oyuncuModeli.rightArm.translateAndRotate(poseStack);
-        pencelerModel.sagPence.render(poseStack, consumer, isik, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alfa);
-        poseStack.popPose();
-
-        // Sol el
-        poseStack.pushPose();
-        oyuncuModeli.leftArm.translateAndRotate(poseStack);
-        pencelerModel.solPence.render(poseStack, consumer, isik, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alfa);
-        poseStack.popPose();
-    }
-
-    private void olcekle(float olcek) {
-        ayarla(pencelerModel.sagPence, olcek);
-        ayarla(pencelerModel.solPence, olcek);
-    }
-
-    private static void ayarla(ModelPart parca, float olcek) {
-        parca.xScale = olcek;
-        parca.yScale = olcek;
-        parca.zScale = olcek;
+        ModelPart pence = pencelerModel.hazirlaKol(isLeft, this.slim, ilerleme);
+        VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(PENCE_TEXTURE));
+        pence.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
     }
 }
