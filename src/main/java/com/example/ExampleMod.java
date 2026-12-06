@@ -19,6 +19,7 @@ public class ExampleMod implements ModInitializer {
 		WolfProgression.register();
 		WolfSkillPassives.register();
 		WolfEffects.register();
+		WolfCommands.register();
 
 		// Kurt öldüğünde Kurt Dişi düşme mantığı (%25 şans)
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
