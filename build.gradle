@@ -16,7 +16,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"modid" {
+		"wolfblood" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}

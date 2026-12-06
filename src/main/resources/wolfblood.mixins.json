@@ -1,11 +1,10 @@
 {
-
 	"required": true,
-	"package": "com.example.client.mixin",
+	"package": "com.example.mixin",
 	"compatibilityLevel": "JAVA_17",
-	"client": [
-		"ExampleClientMixin",
-		"PlayerRendererWerewolfScaleMixin"
+	"mixins": [
+		"PlayerWerewolfSizeMixin",
+		"LivingEntityHurtMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
@@ -13,5 +12,4 @@
 	"overwrites": {
 		"requireAnnotations": true
 	}
-
 }

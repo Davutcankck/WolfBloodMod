@@ -1,18 +1,16 @@
 {
 	"schemaVersion": 1,
-	"id": "modid",
+	"id": "wolfblood",
 	"accessWidener": "wolfblood.accesswidener",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Wolf Blood",
+	"description": "Karanlık dolunayların altında kurt adama dönüş, yetenek ağacında ustalaş ve Kaos Mührü ile kadim güçleri uyandır.",
 	"authors": [
-		"Me!"
+		"Davut"
 	],
-	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
-	},
+	"contact": {},
 	"license": "CC0-1.0",
+	"icon": "assets/wolfblood/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -23,9 +21,9 @@
 		]
 	},
 	"mixins": [
-		"modid.mixins.json",
+		"wolfblood.mixins.json",
 		{
-			"config": "modid.client.mixins.json",
+			"config": "wolfblood.client.mixins.json",
 			"environment": "client"
 		}
 	],
