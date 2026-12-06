@@ -14,8 +14,9 @@ import java.util.UUID;
 
 public class InfectionData extends SavedData {
 
-    // Seviye sınırı: 4 daldaki toplam 30 puanlık yetenek ağacını açabilmek için Lv31
-    public static final int MAX_SEVIYE = 31;
+    // Yetenek ağacındaki tüm ücretli yeteneklerin toplam maliyeti = 22 puan (3 Temel + 5 Kaos + 7 Çeviklik + 7 Yırtıcı).
+    // Lv2'den itibaren her seviye 1 puan verdiği için ölü seviye kalmaması adına tavan Lv23'tür.
+    public static final int MAX_SEVIYE = 23;
 
     // Enfekte oyuncuların listesi (kalıcı - damarında kurt kanı olan herkes, dönüşmüş olsun olmasın)
     private final Set<UUID> infectedPlayers = new HashSet<>();
@@ -30,7 +31,6 @@ public class InfectionData extends SavedData {
     private final Map<UUID, Long> legacyIncubationStartTicks = new HashMap<>();
 
     // Şu an kurt adam formunda olan oyuncular (kalıcı)
-    // Böylece sunucu yeniden başlasa/oyuncu tekrar login olsa bile dönüşüm durumu korunur.
     private final Set<UUID> transformedPlayers = new HashSet<>();
 
     // Kurt adam tecrübesi (kalıcı). Seviye buradan türetilir, ayrıca saklanmaz.
@@ -39,7 +39,7 @@ public class InfectionData extends SavedData {
     // Açılmış yetenekler: UUID -> yetenek id'leri (kalıcı). Harcanmamış puan türetilir, saklanmaz.
     private final Map<UUID, Set<String>> unlockedSkills = new HashMap<>();
 
-    // Kaos dalının kilidini açmış oyuncular (Kaos İksiri içilince eklenir, kalıcı).
+    // Kaos dalının kilidini açmış oyuncular (Kaos Mührü kullanılınca eklenir, kalıcı).
     private final Set<UUID> chaosUnlockedPlayers = new HashSet<>();
 
     // ================= ENFEKTE OYUNCULAR (damarında kurt kanı var) =================
@@ -49,8 +49,15 @@ public class InfectionData extends SavedData {
     }
 
     public void addInfected(UUID uuid) {
-        infectedPlayers.add(uuid);
-        setDirty();
+        if (infectedPlayers.add(uuid)) {
+            setDirty();
+        }
+    }
+
+    public void removeInfected(UUID uuid) {
+        if (infectedPlayers.remove(uuid)) {
+            setDirty();
+        }
     }
 
     // ================= KULUÇKADAKİ OYUNCULAR (enfeksiyon süreci devam ediyor) =================
@@ -70,13 +77,13 @@ public class InfectionData extends SavedData {
     }
 
     public void removeIncubation(UUID uuid) {
-        incubatingPlayers.remove(uuid);
-        legacyIncubationStartTicks.remove(uuid);
-        setDirty();
+        boolean changed = (incubatingPlayers.remove(uuid) != null);
+        changed |= (legacyIncubationStartTicks.remove(uuid) != null);
+        if (changed) {
+            setDirty();
+        }
     }
 
-    // Tick döngüsünde tüm kuluçkadaki oyuncuları dolaşmak için (eşzamanlı değişiklikten
-    // kaçınmak adına kopyasını döndürüyoruz)
     public Map<UUID, Long> getIncubatingPlayersSnapshot() {
         return new HashMap<>(incubatingPlayers);
     }
@@ -105,18 +112,39 @@ public class InfectionData extends SavedData {
     }
 
     public void xpEkle(UUID uuid, int miktar) {
-        xpMap.merge(uuid, miktar, Integer::sum);
+        if (miktar == 0) return;
+        int yeni = Math.max(0, getXp(uuid) + miktar);
+        xpMap.put(uuid, yeni);
         setDirty();
     }
 
-    public static int seviyeHesapla(int toplamXp) {
-        // Lv2: 50, Lv3: 200, Lv4: 450 ... (seviyeXpEsigi ile birebir tutarlı)
-        return Math.min(MAX_SEVIYE, (int) Math.sqrt(toplamXp / 50.0) + 1);
+    public void setXp(UUID uuid, int xp) {
+        xpMap.put(uuid, Math.max(0, xp));
+        setDirty();
     }
 
-    /** Verilen seviyeye ulaşmak için gereken toplam XP. */
+    /**
+     * Dengeli Survival XP eğrisi: 80 * (lvl - 1) + 15 * (lvl - 1)^2
+     * Lv1: 0, Lv2: 95, Lv7 (Alfa): 1.020, Lv10 (Kaos): 1.935, Lv23 (Maks): 9.020 XP.
+     */
     public static int seviyeXpEsigi(int seviye) {
-        return (seviye - 1) * (seviye - 1) * 50;
+        int n = Math.max(0, seviye - 1);
+        return 80 * n + 15 * n * n;
+    }
+
+    public static int seviyeHesapla(int toplamXp) {
+        if (toplamXp <= 0) {
+            return 1;
+        }
+        int n = (int) ((-80.0 + Math.sqrt(6400.0 + 60.0 * toplamXp)) / 30.0);
+        int seviye = Math.min(MAX_SEVIYE, Math.max(1, n + 1));
+        while (seviye < MAX_SEVIYE && toplamXp >= seviyeXpEsigi(seviye + 1)) {
+            seviye++;
+        }
+        while (seviye > 1 && toplamXp < seviyeXpEsigi(seviye)) {
+            seviye--;
+        }
+        return seviye;
     }
 
     public int getSeviye(UUID uuid) {
@@ -139,6 +167,12 @@ public class InfectionData extends SavedData {
         return eklendi;
     }
 
+    public void resetSkills(UUID uuid) {
+        if (unlockedSkills.remove(uuid) != null) {
+            setDirty();
+        }
+    }
+
     // ================= KAOS DALI KİLİDİ =================
 
     public boolean isChaosUnlocked(UUID uuid) {
@@ -158,6 +192,20 @@ public class InfectionData extends SavedData {
 
     public void setChaosSeal(UUID uuid, boolean val) {
         setChaosUnlocked(uuid, val);
+    }
+
+    /** Oyuncunun tüm kurt adam verilerini (enfeksiyon, kuluçka, dönüşüm, XP, yetenekler, Kaos Mührü) temizler. */
+    public void clearAllPlayerData(UUID uuid) {
+        boolean changed = infectedPlayers.remove(uuid);
+        changed |= (incubatingPlayers.remove(uuid) != null);
+        changed |= (legacyIncubationStartTicks.remove(uuid) != null);
+        changed |= transformedPlayers.remove(uuid);
+        changed |= (xpMap.remove(uuid) != null);
+        changed |= (unlockedSkills.remove(uuid) != null);
+        changed |= chaosUnlockedPlayers.remove(uuid);
+        if (changed) {
+            setDirty();
+        }
     }
 
     // ================= KAYDETME / YÜKLEME =================
@@ -225,12 +273,12 @@ public class InfectionData extends SavedData {
     public static InfectionData load(CompoundTag tag) {
         InfectionData data = new InfectionData();
 
-        ListTag infectedList = tag.getList("infected_players", 8); // 8 = String listesi
+        ListTag infectedList = tag.getList("infected_players", 8);
         for (int i = 0; i < infectedList.size(); i++) {
             data.infectedPlayers.add(UUID.fromString(infectedList.getString(i)));
         }
 
-        ListTag incubatingList = tag.getList("incubating_players", 10); // 10 = CompoundTag listesi
+        ListTag incubatingList = tag.getList("incubating_players", 10);
         for (int i = 0; i < incubatingList.size(); i++) {
             CompoundTag entryTag = incubatingList.getCompound(i);
             UUID uuid = UUID.fromString(entryTag.getString("uuid"));
@@ -241,12 +289,11 @@ public class InfectionData extends SavedData {
             }
         }
 
-        ListTag transformedList = tag.getList("transformed_players", 8); // 8 = String listesi
+        ListTag transformedList = tag.getList("transformed_players", 8);
         for (int i = 0; i < transformedList.size(); i++) {
             data.transformedPlayers.add(UUID.fromString(transformedList.getString(i)));
         }
 
-        // Eski dünyalarda aşağıdaki anahtarlar yok; getList boş liste döner, yani sorunsuz yüklenir.
         ListTag xpList = tag.getList("xp_players", 10);
         for (int i = 0; i < xpList.size(); i++) {
             CompoundTag entryTag = xpList.getCompound(i);
@@ -295,7 +342,6 @@ public class InfectionData extends SavedData {
             if (tickCount >= entry.getValue()) {
                 remaining = Math.max(0L, INCUBATION_DURATION_TICKS - (tickCount - entry.getValue()));
             } else {
-                // Restart sonrası eski tick sayacı geçersiz; kuluçkayı dolmuş say.
                 remaining = 0L;
             }
             incubatingPlayers.put(entry.getKey(), gameTime + remaining);

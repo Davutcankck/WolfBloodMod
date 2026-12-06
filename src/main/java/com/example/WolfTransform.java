@@ -4,7 +4,9 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -18,13 +20,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -44,64 +46,59 @@ public class WolfTransform {
     private static final int ENFEKSIYON_SURESI = 20 * 30;
 
     // ================= KONTROL KAYBI ANI (kuluçka sırasında rastgele, kısa süreli) =================
-    // Bellek içi - kalıcı olmasına gerek yok, sadece zamanlamayı seyreltmek için kullanılıyor.
     private static final Map<UUID, Long> SON_KONTROL_KAYBI = new HashMap<>();
     private static final Random RASTGELE = new Random();
-    private  static  final Map<UUID,Boolean> SON_YER_KONTROLU = new HashMap<>() ;
 
-    private static final int KONTROL_KAYBI_SURESI = 20 * 10;      // efekt süresi: 4 saniye
-    private static final int KONTROL_KAYBI_MIN_ARALIK = 20 * 60; // aynı oyuncuda en az 60 saniye ara
-    private static final int KONTROL_KAYBI_IHTIMALI = 30;       // saniyede bir kontrol, 1/150 ihtimal (~ortalama 2.5 dakikada bir)
+    private static final int KONTROL_KAYBI_SURESI = 20 * 10;
+    private static final int KONTROL_KAYBI_MIN_ARALIK = 20 * 60;
+    private static final int KONTROL_KAYBI_IHTIMALI = 30;
 
-
-    // "resource": IntelliJ, ServerLevel'ı AutoCloseable bir kaynak sanıp try-with-resources öneriyor.
-    // Bu yanlış pozitif bir uyarıdır - level nesnesi sunucu tarafından yönetilir, elle kapatılmamalıdır.
     @SuppressWarnings("resource")
     public static void register() {
 
-        // ================= GİRİÅ: oyuncu login olduğunda bonusları geri yükle =================
-        // Attribute modifier'lar oyuncu çıkış yapınca kaybolur (transient), bu yüzden her login'de
-        // enfekte/dönüşüm durumuna göre ilgili bonusları yeniden uygulamamız gerekir.
+        // ================= GİRİŞ: oyuncu login olduğunda bonusları geri yükle ve senkronla =================
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             InfectionData data = InfectionData.get(server);
             senkronizeEt(player, data);
             mevcutFormlariGonder(player, data);
+            if (data.isTransformed(player.getUUID())) {
+                formDurumunuYayinla(player, true);
+            }
         });
 
-        // ================= RESPAWN: ölüp yeniden doğduğunda bonusları geri yükle =================
-        // Ölüm/respawn sırasında oyuncu için yeni bir ServerPlayer nesnesi (ve yeni attribute
-        // instance'ları) oluşturulur, bu yüzden transient modifier'lar kaybolur.
-        // "alive = false" â†’ gerçek ölüm; "alive = true" â†’ boyut geçişi (ölüm sayılmaz).
+        // ================= TRACKING: bir oyuncu başka bir oyuncuyu görmeye başladığında formu bildir =================
+        EntityTrackingEvents.START_TRACKING.register((trackedEntity, viewer) -> {
+            if (trackedEntity instanceof ServerPlayer trackedPlayer) {
+                InfectionData data = InfectionData.get(viewer.server);
+                formPaketiniGonder(viewer, trackedPlayer.getUUID(), data.isTransformed(trackedPlayer.getUUID()));
+            }
+        });
+
+        // ================= RESPAWN: ölüp yeniden doğduğunda veya boyut değiştiğinde bonusları geri yükle =================
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             InfectionData data = InfectionData.get(newPlayer.serverLevel().getServer());
 
             if (!alive) {
-                // Gerçek ölüm + kuluçkadaysa: enfeksiyonu tamamen sıfırla.
                 if (data.isIncubating(newPlayer.getUUID())) {
                     data.removeIncubation(newPlayer.getUUID());
                     newPlayer.sendSystemMessage(Component.literal(
                             "Ölüm içindeki uyanışı durdurdu... Kurt kanı vücudundan ayrıldı."));
                 }
 
-                // Gerçek ölüm + kurt adam formundaysa: insan olarak respawn et.
-                // Oyuncu isterse yeniden /kurtadam veya G tuşuyla dönüşebilir.
                 if (data.isTransformed(newPlayer.getUUID())) {
                     data.setTransformed(newPlayer.getUUID(), false);
-                    formDurumunuYayinla(newPlayer, false); // istemcilere bildir (görsel sıfırlanır)
+                    formDurumunuYayinla(newPlayer, false);
                     newPlayer.sendSystemMessage(Component.literal(
                             "Ölüm seni insan formuna geri döndürdü."));
                 }
             }
 
             senkronizeEt(newPlayer, data);
+            formDurumunuYayinla(newPlayer, data.isTransformed(newPlayer.getUUID()));
         });
 
-        // ================= KOMUT: /kurtadam (manuel) =================
-        // Bu komut SADECE dönüşüm formunu (hız+güç) değiştirir. Ekstra can enfekte olduğun
-        // andan itibaren zaten kalıcı olarak üzerinde, formdan bağımsız.
-        // Dolunay gecesi insan formuna GERİ DÖNÜÅ engellenir â€” ay serbest bırakana kadar
-        // kurt adam formundan çıkamazsın. Dönüşmek (insan â†’ kurt adam) her zaman serbesttir.
+        // ================= KOMUT: /kurtadam (manuel dönüşüm) =================
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("kurtadam").executes(context -> {
                 ServerPlayer player = context.getSource().getPlayerOrException();
@@ -116,7 +113,6 @@ public class WolfTransform {
                         && player.serverLevel().isNight();
 
                 if (data.isTransformed(player.getUUID())) {
-                    // Dolunayda geri dönüş yasak
                     if (dolunayGecesi) {
                         context.getSource().sendFailure(Component.literal("Ayın gücüne karşı koyamazsın... Sabahı bekle."));
                         return 0;
@@ -124,7 +120,7 @@ public class WolfTransform {
                     donusumuKaldir(player, data);
                     context.getSource().sendSuccess(() -> Component.literal("İnsan formuna geri döndün."), false);
                 } else {
-                    donusumUygula(player, data); // sessiz, ses YOK
+                    donusumUygula(player, data);
                     context.getSource().sendSuccess(() -> Component.literal("Kurt adama dönüştün! Uluu!"), false);
                 }
                 return 1;
@@ -184,17 +180,14 @@ public class WolfTransform {
                         data.removeIncubation(uuid);
                         data.addInfected(uuid);
 
-                        // ARTIK: enfeksiyon tamamlanınca SADECE ekstra can bonusu gelir,
-                        // oyuncu otomatik kurt adam formuna geçmez. Forma geçiş ancak
-                        // dolunay gecesi (aşağıda) veya /kurtadam komutuyla olur.
                         uygulaSaglikBonusu(player);
+                        WolfSkillPassives.uygulaBonuslar(player, data);
                         player.heal((float) EKSTRA_CAN);
+                        WolfProgression.senkronla(player, data);
 
                         player.sendSystemMessage(Component.literal("Enfeksiyon tamamlandı. Damarlarında artık kurt kanı akıyor..."));
                         level.playSound(null, player.blockPosition(), SoundEvents.WOLF_HOWL, SoundSource.PLAYERS, 1.0f, 1.0f);
                     } else {
-                        // Enfeksiyon devam ederken, arada bir "içindeki canavar" kısa süreliğine
-                        // kontrolü ele geçirmeye çalışıyormuş hissi vermek için rastgele tetikleme.
                         kontrolKaybiIhtimaliniDene(player, uuid, server);
                     }
                 }
@@ -211,16 +204,52 @@ public class WolfTransform {
         });
     }
 
-    // Login/respawn sonrası çağrılır: enfekte ise can bonusunu, dönüşmüşse hız+güç bonusunu geri yükler.
-    // İkisi birbirinden bağımsız kontrol edilir.
-    private static void senkronizeEt(ServerPlayer player, InfectionData data) {
+    // ================= GENEL YARDIMCILAR (komutlar ve olaylar için tek kaynak) =================
+
+    public static void enfekteEt(ServerPlayer player, InfectionData data) {
+        UUID uuid = player.getUUID();
+        data.removeIncubation(uuid);
+        data.addInfected(uuid);
+        player.removeEffect(WolfEffects.ENFEKSIYON);
+
+        uygulaSaglikBonusu(player);
+        WolfSkillPassives.uygulaBonuslar(player, data);
+        player.heal((float) EKSTRA_CAN);
+        WolfProgression.senkronla(player, data);
+    }
+
+    public static void arindir(ServerPlayer player, InfectionData data) {
+        UUID uuid = player.getUUID();
+        data.clearAllPlayerData(uuid);
+
+        player.removeEffect(WolfEffects.ENFEKSIYON);
+        kaldirSaglikBonusu(player);
+        kaldirSavasBonuslari(player);
+        WolfSkillPassives.kaldirBonuslar(player);
+
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+
+        player.refreshDimensions();
+        formDurumunuYayinla(player, false);
+        WolfProgression.senkronla(player, data);
+    }
+
+    public static void senkronizeEt(ServerPlayer player, InfectionData data) {
         if (data.isInfected(player.getUUID())) {
             uygulaSaglikBonusu(player);
             WolfSkillPassives.uygulaBonuslar(player, data);
+        } else {
+            kaldirSaglikBonusu(player);
+            WolfSkillPassives.kaldirBonuslar(player);
         }
+
         if (data.isTransformed(player.getUUID())) {
             uygulaSavasBonuslari(player);
             player.refreshDimensions();
+        } else {
+            kaldirSavasBonuslari(player);
         }
         WolfProgression.senkronla(player, data);
     }
@@ -228,43 +257,75 @@ public class WolfTransform {
     // ================= CAN BONUSU: enfekte olduğun andan itibaren kalıcı, forma bağlı değil =================
 
     private static void uygulaSaglikBonusu(ServerPlayer player) {
-        Objects.requireNonNull(player.getAttribute(Attributes.MAX_HEALTH)).addTransientModifier(
-                new AttributeModifier(CAN_MOD_ID, "kurt_can", EKSTRA_CAN, AttributeModifier.Operation.ADDITION));
+        AttributeInstance attr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (attr != null) {
+            attr.removeModifier(CAN_MOD_ID);
+            attr.addTransientModifier(
+                    new AttributeModifier(CAN_MOD_ID, "kurt_can", EKSTRA_CAN, AttributeModifier.Operation.ADDITION));
+        }
     }
 
-    // ================= SAVAÅ BONUSLARI (hız + güç): sadece kurt adam formundayken =================
+    private static void kaldirSaglikBonusu(ServerPlayer player) {
+        AttributeInstance attr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (attr != null) {
+            attr.removeModifier(CAN_MOD_ID);
+        }
+    }
+
+    // ================= SAVAŞ BONUSLARI (hız + güç): sadece kurt adam formundayken =================
 
     private static void uygulaSavasBonuslari(ServerPlayer player) {
-        Objects.requireNonNull(player.getAttribute(Attributes.MOVEMENT_SPEED)).addTransientModifier(
-                new AttributeModifier(HIZ_MOD_ID, "kurt_hiz", HIZ_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_DAMAGE)).addTransientModifier(
-                new AttributeModifier(GUC_MOD_ID, "kurt_guc", GUC_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(HIZ_MOD_ID);
+            speed.addTransientModifier(
+                    new AttributeModifier(HIZ_MOD_ID, "kurt_hiz", HIZ_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
+        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmg != null) {
+            dmg.removeModifier(GUC_MOD_ID);
+            dmg.addTransientModifier(
+                    new AttributeModifier(GUC_MOD_ID, "kurt_guc", GUC_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
     }
 
     private static void kaldirSavasBonuslari(ServerPlayer player) {
-        Objects.requireNonNull(player.getAttribute(Attributes.MOVEMENT_SPEED)).removeModifier(HIZ_MOD_ID);
-        Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_DAMAGE)).removeModifier(GUC_MOD_ID);
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(HIZ_MOD_ID);
+        }
+        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmg != null) {
+            dmg.removeModifier(GUC_MOD_ID);
+        }
     }
 
-    // ================= FORM DEÄİÅTİRME (sadece hız+güç; can bonusu ayrı yönetiliyor) =================
+    // ================= FORM DEĞİŞTİRME =================
 
     private static void donusumUygula(ServerPlayer player, InfectionData data) {
-        data.setTransformed(player.getUUID(), true); // KALICI: diske yazılır
+        data.setTransformed(player.getUUID(), true);
         uygulaSavasBonuslari(player);
         player.refreshDimensions();
         formDurumunuYayinla(player, true);
     }
 
     private static void donusumuKaldir(ServerPlayer player, InfectionData data) {
-        data.setTransformed(player.getUUID(), false); // KALICI: diske yazılır
+        data.setTransformed(player.getUUID(), false);
         kaldirSavasBonuslari(player);
         player.refreshDimensions();
         formDurumunuYayinla(player, false);
     }
 
-    private static void formDurumunuYayinla(ServerPlayer player, boolean donustu) {
-        for (ServerPlayer alici : player.getServer().getPlayerList().getPlayers()) {
-            formPaketiniGonder(alici, player.getUUID(), donustu);
+    /**
+     * Form (dönüşüm/göz/kulak/pençe/ölçek) durumunu hem oyuncunun kendisine hem de
+     * onu takip eden (PlayerLookup.tracking) tüm etraftaki oyunculara gönderir.
+     */
+    public static void formDurumunuYayinla(ServerPlayer player, boolean donustu) {
+        formPaketiniGonder(player, player.getUUID(), donustu);
+        for (ServerPlayer izleyen : PlayerLookup.tracking(player)) {
+            if (izleyen != player) {
+                formPaketiniGonder(izleyen, player.getUUID(), donustu);
+            }
         }
     }
 
@@ -288,11 +349,11 @@ public class WolfTransform {
 
         Long sonTetiklenme = SON_KONTROL_KAYBI.get(uuid);
         if (sonTetiklenme != null && simdikiTick - sonTetiklenme < KONTROL_KAYBI_MIN_ARALIK) {
-            return; // çok yakın zamanda tetiklendi, bekle
+            return;
         }
 
         if (RASTGELE.nextInt(KONTROL_KAYBI_IHTIMALI) != 0) {
-            return; // bu sefer şansına küsmedi
+            return;
         }
 
         SON_KONTROL_KAYBI.put(uuid, simdikiTick);
@@ -300,14 +361,12 @@ public class WolfTransform {
     }
 
     private static void kontrolKaybiUygula(ServerPlayer player) {
-        // Sunucu tarafında kısa süreli bir "saldırganlık" hissi: güç + hız artışı
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, KONTROL_KAYBI_SURESI, 0, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, KONTROL_KAYBI_SURESI, 1, false, false, true));
 
         player.sendSystemMessage(Component.literal("İçindeki canavar bir an için dışarı çıkmaya çalıştı..."));
         player.level().playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 0.8f, 0.7f);
 
-        // İstemciye bildir ki ekranda kızarma + damar efekti göstersin
         FriendlyByteBuf buf = PacketByteBufs.create();
         buf.writeInt(KONTROL_KAYBI_SURESI);
         ServerPlayNetworking.send(player, WolfNetworking.KONTROL_KAYBI, buf);
