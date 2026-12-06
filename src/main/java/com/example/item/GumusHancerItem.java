@@ -2,6 +2,7 @@ package com.example.item;
 
 import com.example.InfectionData;
 import com.example.WerewolfScale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Gümüş Hançer:
@@ -65,5 +71,12 @@ public class GumusHancerItem extends SwordItem {
         }
 
         return sonuc;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
+        tooltipComponents.add(Component.translatable("item.wolfblood.gumus_hancer.tooltip")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        super.appendHoverText(stack, level, tooltipComponents, isAdvanced);
     }
 }

@@ -39,7 +39,14 @@ import java.util.UUID;
  */
 public class WolfSkillPassives {
 
-    // Attribute modifier UUID'leri (WolfTransform UUID'leri ile çakışmaz)
+    // Vahşi Uyanış (kök yetenek) başlangıç değerleri — tüm taban statların tek doğruluk kaynağı
+    public static final double VAHSI_UYANIS_CAN        = 4.0;  // +2 Kalp (insan + kurt formu)
+    public static final double VAHSI_UYANIS_FORM_HIZ   = 0.10; // +%10 Hız (sadece kurt formu)
+    public static final double VAHSI_UYANIS_FORM_HASAR = 0.15; // +%15 Hasar (sadece kurt formu)
+
+    // Attribute modifier UUID'leri
+    private static final UUID FORM_HIZ_ID             = UUID.fromString("a1111111-0000-0000-0000-000000000001");
+    private static final UUID FORM_HASAR_ID           = UUID.fromString("a2222222-0000-0000-0000-000000000002");
     private static final UUID YETENEK_CAN_ID          = UUID.fromString("b1111111-0000-0000-0000-000000000001");
     private static final UUID YETENEK_HIZ_ID          = UUID.fromString("b2222222-0000-0000-0000-000000000002");
     private static final UUID YETENEK_HASAR_ID        = UUID.fromString("b3333333-0000-0000-0000-000000000003");
@@ -450,11 +457,13 @@ public class WolfSkillPassives {
         }
 
         Set<String> skills = data.getSkillIds(uuid);
+        boolean vahsiUyanisAcik = skills.contains("vahsi_uyanis") || WolfSkill.VAHSI_UYANIS.acikMi(skills);
+        boolean kurtFormunda = data.isTransformed(uuid);
 
         // 1. Ekstra Can (vahsi_uyanis + alfa_kurdu)
         double ekstraCan = 0.0;
-        if (WolfSkill.VAHSI_UYANIS.acikMi(skills)) ekstraCan += 4.0;
-        if (skills.contains("alfa_kurdu"))         ekstraCan += 6.0;
+        if (vahsiUyanisAcik)               ekstraCan += VAHSI_UYANIS_CAN;
+        if (skills.contains("alfa_kurdu")) ekstraCan += 6.0;
 
         AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
         if (healthAttr != null) {
@@ -465,7 +474,7 @@ public class WolfSkillPassives {
             }
         }
 
-        // 2. Saldırı Hasarı (yirtici_icgudu + keskin_penceler + alfa_kurdu)
+        // 2. Saldırı Hasarı (kalıcı yetenekler + kurt formunda Vahşi Uyanış çarpanı)
         double ekstraHasar = 0.0;
         if (skills.contains("yirtici_icgudu"))  ekstraHasar += 1.5;
         if (skills.contains("keskin_penceler")) ekstraHasar += 3.0;
@@ -474,13 +483,18 @@ public class WolfSkillPassives {
         AttributeInstance dmgAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmgAttr != null) {
             dmgAttr.removeModifier(YETENEK_HASAR_ID);
+            dmgAttr.removeModifier(FORM_HASAR_ID);
             if (ekstraHasar > 0.0) {
                 dmgAttr.addTransientModifier(new AttributeModifier(
                         YETENEK_HASAR_ID, "kurt_yetenek_hasar", ekstraHasar, AttributeModifier.Operation.ADDITION));
             }
+            if (vahsiUyanisAcik && kurtFormunda) {
+                dmgAttr.addTransientModifier(new AttributeModifier(
+                        FORM_HASAR_ID, "kurt_form_hasar", VAHSI_UYANIS_FORM_HASAR, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            }
         }
 
-        // 3. Hareket Hızı (hayvani_ceviklik + ayin_hafifligi + alfa_kurdu + goksel_kurt)
+        // 3. Hareket Hızı (kalıcı yetenekler + kurt formunda Vahşi Uyanış çarpanı)
         double ekstraHizOrani = 0.0;
         if (skills.contains("hayvani_ceviklik")) ekstraHizOrani += 0.10;
         if (skills.contains("ayin_hafifligi"))   ekstraHizOrani += 0.15;
@@ -490,9 +504,14 @@ public class WolfSkillPassives {
         AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speedAttr != null) {
             speedAttr.removeModifier(YETENEK_HIZ_ID);
+            speedAttr.removeModifier(FORM_HIZ_ID);
             if (ekstraHizOrani > 0.0) {
                 speedAttr.addTransientModifier(new AttributeModifier(
                         YETENEK_HIZ_ID, "kurt_yetenek_hiz", ekstraHizOrani, AttributeModifier.Operation.MULTIPLY_BASE));
+            }
+            if (vahsiUyanisAcik && kurtFormunda) {
+                speedAttr.addTransientModifier(new AttributeModifier(
+                        FORM_HIZ_ID, "kurt_form_hiz", VAHSI_UYANIS_FORM_HIZ, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
         }
     }
@@ -508,10 +527,16 @@ public class WolfSkillPassives {
         if (healthAttr != null) healthAttr.removeModifier(YETENEK_CAN_ID);
 
         AttributeInstance dmgAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmgAttr != null) dmgAttr.removeModifier(YETENEK_HASAR_ID);
+        if (dmgAttr != null) {
+            dmgAttr.removeModifier(YETENEK_HASAR_ID);
+            dmgAttr.removeModifier(FORM_HASAR_ID);
+        }
 
         AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speedAttr != null) speedAttr.removeModifier(YETENEK_HIZ_ID);
+        if (speedAttr != null) {
+            speedAttr.removeModifier(YETENEK_HIZ_ID);
+            speedAttr.removeModifier(FORM_HIZ_ID);
+        }
 
         uygulaSaldiriHiziYigini(player, 0);
     }

@@ -20,9 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
@@ -30,19 +27,14 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
+/**
+ * Enfeksiyon, kuluçka ve insan <-> kurt adam form geçişlerini yönetir.
+ * NOT: Tüm stat/attribute bonusları artık tek doğruluk kaynağı olarak {@link WolfSkillPassives}
+ * üzerinden (başlangıçta Vahşi Uyanış kök düğümünden) okunur ve uygulanır.
+ */
 public class WolfTransform {
 
-    // Dönüşüm/enfeksiyon durumu tek doğruluk kaynağı olarak InfectionData'da tutuluyor.
-
     private static final long ENFEKSIYON_TAMAMLANMA_SURESI = 24000; // ~1 Minecraft günü (20 dakika)
-
-    private static final UUID HIZ_MOD_ID = UUID.fromString("a1111111-0000-0000-0000-000000000001");
-    private static final UUID GUC_MOD_ID = UUID.fromString("a2222222-0000-0000-0000-000000000002");
-    private static final UUID CAN_MOD_ID = UUID.fromString("a3333333-0000-0000-0000-000000000003");
-
-    private static final double HIZ_ORANI = 0.35;
-    private static final double GUC_ORANI = 0.4;
-    private static final double EKSTRA_CAN = 8.0;
     private static final int ENFEKSIYON_SURESI = 20 * 30;
 
     // ================= KONTROL KAYBI ANI (kuluçka sırasında rastgele, kısa süreli) =================
@@ -56,7 +48,7 @@ public class WolfTransform {
     @SuppressWarnings("resource")
     public static void register() {
 
-        // ================= GİRİŞ: oyuncu login olduğunda bonusları geri yükle ve senkronla =================
+        // ================= GİRİŞ: oyuncu login olduğunda yetenek/form bonuslarını geri yükle =================
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             InfectionData data = InfectionData.get(server);
@@ -75,7 +67,7 @@ public class WolfTransform {
             }
         });
 
-        // ================= RESPAWN: ölüp yeniden doğduğunda veya boyut değiştiğinde bonusları geri yükle =================
+        // ================= RESPAWN: ölüp yeniden doğduğunda veya boyut değiştiğinde senkronla =================
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             InfectionData data = InfectionData.get(newPlayer.serverLevel().getServer());
 
@@ -178,11 +170,10 @@ public class WolfTransform {
                 if (tamamlanmaTick != null) {
                     if (level.getGameTime() >= tamamlanmaTick) {
                         data.removeIncubation(uuid);
-                        data.addInfected(uuid);
+                        data.addInfected(uuid); // Vahşi Uyanış otomatik açılır
 
-                        uygulaSaglikBonusu(player);
                         WolfSkillPassives.uygulaBonuslar(player, data);
-                        player.heal((float) EKSTRA_CAN);
+                        player.heal((float) WolfSkillPassives.VAHSI_UYANIS_CAN);
                         WolfProgression.senkronla(player, data);
 
                         player.sendSystemMessage(Component.literal("Enfeksiyon tamamlandı. Damarlarında artık kurt kanı akıyor..."));
@@ -209,12 +200,11 @@ public class WolfTransform {
     public static void enfekteEt(ServerPlayer player, InfectionData data) {
         UUID uuid = player.getUUID();
         data.removeIncubation(uuid);
-        data.addInfected(uuid);
+        data.addInfected(uuid); // Vahşi Uyanış otomatik açılır
         player.removeEffect(WolfEffects.ENFEKSIYON);
 
-        uygulaSaglikBonusu(player);
         WolfSkillPassives.uygulaBonuslar(player, data);
-        player.heal((float) EKSTRA_CAN);
+        player.heal((float) WolfSkillPassives.VAHSI_UYANIS_CAN);
         WolfProgression.senkronla(player, data);
     }
 
@@ -223,8 +213,6 @@ public class WolfTransform {
         data.clearAllPlayerData(uuid);
 
         player.removeEffect(WolfEffects.ENFEKSIYON);
-        kaldirSaglikBonusu(player);
-        kaldirSavasBonuslari(player);
         WolfSkillPassives.kaldirBonuslar(player);
 
         if (player.getHealth() > player.getMaxHealth()) {
@@ -238,80 +226,29 @@ public class WolfTransform {
 
     public static void senkronizeEt(ServerPlayer player, InfectionData data) {
         if (data.isInfected(player.getUUID())) {
-            uygulaSaglikBonusu(player);
             WolfSkillPassives.uygulaBonuslar(player, data);
         } else {
-            kaldirSaglikBonusu(player);
             WolfSkillPassives.kaldirBonuslar(player);
         }
 
         if (data.isTransformed(player.getUUID())) {
-            uygulaSavasBonuslari(player);
             player.refreshDimensions();
-        } else {
-            kaldirSavasBonuslari(player);
         }
         WolfProgression.senkronla(player, data);
-    }
-
-    // ================= CAN BONUSU: enfekte olduğun andan itibaren kalıcı, forma bağlı değil =================
-
-    private static void uygulaSaglikBonusu(ServerPlayer player) {
-        AttributeInstance attr = player.getAttribute(Attributes.MAX_HEALTH);
-        if (attr != null) {
-            attr.removeModifier(CAN_MOD_ID);
-            attr.addTransientModifier(
-                    new AttributeModifier(CAN_MOD_ID, "kurt_can", EKSTRA_CAN, AttributeModifier.Operation.ADDITION));
-        }
-    }
-
-    private static void kaldirSaglikBonusu(ServerPlayer player) {
-        AttributeInstance attr = player.getAttribute(Attributes.MAX_HEALTH);
-        if (attr != null) {
-            attr.removeModifier(CAN_MOD_ID);
-        }
-    }
-
-    // ================= SAVAŞ BONUSLARI (hız + güç): sadece kurt adam formundayken =================
-
-    private static void uygulaSavasBonuslari(ServerPlayer player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(HIZ_MOD_ID);
-            speed.addTransientModifier(
-                    new AttributeModifier(HIZ_MOD_ID, "kurt_hiz", HIZ_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        }
-        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) {
-            dmg.removeModifier(GUC_MOD_ID);
-            dmg.addTransientModifier(
-                    new AttributeModifier(GUC_MOD_ID, "kurt_guc", GUC_ORANI, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        }
-    }
-
-    private static void kaldirSavasBonuslari(ServerPlayer player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(HIZ_MOD_ID);
-        }
-        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) {
-            dmg.removeModifier(GUC_MOD_ID);
-        }
     }
 
     // ================= FORM DEĞİŞTİRME =================
 
     private static void donusumUygula(ServerPlayer player, InfectionData data) {
         data.setTransformed(player.getUUID(), true);
-        uygulaSavasBonuslari(player);
+        WolfSkillPassives.uygulaBonuslar(player, data);
         player.refreshDimensions();
         formDurumunuYayinla(player, true);
     }
 
     private static void donusumuKaldir(ServerPlayer player, InfectionData data) {
         data.setTransformed(player.getUUID(), false);
-        kaldirSavasBonuslari(player);
+        WolfSkillPassives.uygulaBonuslar(player, data);
         player.refreshDimensions();
         formDurumunuYayinla(player, false);
     }

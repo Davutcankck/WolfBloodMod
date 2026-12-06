@@ -2,6 +2,35 @@
 
 Bu dosya projedeki tüm önemli değişiklikleri sürümlere göre takip eder.
 
+## [1.0.0-alpha.3] - 2026-12-06 (Faz 2 — Ganimet & Denge İnce Ayarı)
+
+### Değiştirilenler
+- **Ay Taşı Düşüş Kuralı:** Artık yalnızca dolunay gecesinde, **kurt adam formundaki** bir oyuncu düşman mob öldürdüğünde düşer (`WolfServerConfig.ayTasiDolunayDusmeSansi`, varsayılan `%3`, `0.01–0.05` aralığına sıkıştırılır; Looting bonusu kaldırıldı). Zindan/maden/harabe portal/tapınak sandık ganimetleri korundu.
+- **Arınma İksiri Kova İadesi:** `arinma_iksiri.json` tarifindeki vanilla `minecraft:milk_bucket` bileşeninin `craftRemainder(Items.BUCKET)` ile boş kovayı geri verdiği doğrulandı.
+- **Tooltip & Dokümantasyon:** Ay Taşı ve Kaos Özü TR/EN tooltip metinleri ile `PROJE_DURUMU.md` güncellendi.
+
+### Kaldırılanlar
+- **Kaos Özü Enderman Düşüşü:** `WolfLoot` ve `WolfServerConfig` içindeki Enderman'dan Kaos Özü düşme mekaniği kaldırıldı (End Şehri hazine sandıkları korundu; yeni kaynak için `TODO` bırakıldı).
+
+## [1.0.0-alpha.2] - 2026-12-06 (Faz 2 — Survival Döngüsü)
+
+### Eklenenler
+- **Çift JSON Config Altyapısı:** Dedicated sunucu uyumlu `config/wolfblood-server.json` (`WolfServerConfig`) ve istemciye özel `config/wolfblood-client.json` (`WolfClientConfig`, kriz efekt şiddeti aktif bağlı).
+- **Yeni Dünya Blokları & Worldgen (`WolfBlocks`, `WolfWorldgen`):**
+  - **Gümüş Cevheri** (`gumus_cevheri`) ve **Kayrak Taşı Gümüş Cevheri** (`deepslate_gumus_cevheri`): Overworld mağaraları (-32..56) ve dağ katmanları (32..128), Demir Kazma gereksinimi, Silk Touch ve Fortune destekli `wolfblood:gumus` düşüşü.
+  - **Kurt Otu Bitkisi** (`kurt_otu_bitkisi`): Tayga ve Orman biyomlarında doğal yetişen bitki bloğu, kırılınca `wolfblood:kurt_otu` düşürür (cutout render, Fortune & Silk Touch destekli).
+- **Arınma İksiri (`arinma_iksiri`):** `/wolfblood cure` komutunun Survival karşılığı; `Gümüş Külçe + Altın Elma + Ay Taşı + Süt Kovası` ile üretilir, enfeksiyonu/dönüşümü/yetenekleri temizler.
+- **Survival Üretim & Eritme Tarifleri:**
+  - `Kurt Kanı Şişesi` (`Kurt Otu + Kurt Dişi + Cam Şişe`)
+  - `Kurt Kanı İksiri` (`Kurt Kanı Şişesi + Kızıltaş + Fermente Örümcek Gözü`)
+  - `Arınma İksiri` (`Gümüş Külçe + Altın Elma + Ay Taşı + Süt Kovası`)
+  - Ham Gümüş ve Gümüş Cevherleri için Fırın (Smelting) ve Maden Fırını (Blasting) → `Gümüş Külçe` tarifleri.
+- **Ganimet Tabloları & Mob Düşüşleri (`WolfLoot`):**
+  - Kurt Dişi düşüşüne **Looting** büyüsü ölçeklemesi (`%25` + seviye başı `+%10`).
+  - **Ay Taşı:** Dolunay gecesi düşman mob öldürülünce `%12` (+ Looting) düşme şansı + Zindan, Maden, Harabe Portal ve Tapınak sandıkları.
+  - **Kaos Özü:** Enderman'dan `%8` (+ Looting) düşme şansı + End Şehri hazine sandıkları.
+- **Dokular & Çeviriler:** Yeni 16x16 pixel-art dokular (`gumus_cevheri`, `deepslate_gumus_cevheri`, `kurt_otu_bitkisi`, `arinma_iksiri`) ve tüm eşya/bloklar için TR/EN isim + tooltip metinleri.
+
 ## [1.0.0-alpha.1] - 2026-12-06 (Faz 1 Tamamlandı)
 
 ### Eklenenler

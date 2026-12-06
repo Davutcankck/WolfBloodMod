@@ -129,8 +129,11 @@ public class WolfClientEffects {
         // "taban + derinlik * nabiz" formülüyle bir aralığa sıkıştırıyoruz, tamamen sıfıra inmesin.
         float nabizCarpani = (1f - NABIZ_DERINLIGI) + NABIZ_DERINLIGI * nabiz01;
 
-        // Fade zarfı ile nabız çarpanını birleştiriyoruz.
-        yogunluk *= nabizCarpani;
+        // Fade zarfı, nabız çarpanı ve istemci config şiddetiyle birleştiriyoruz.
+        yogunluk *= nabizCarpani * WolfClientConfig.get().krizEfektSiddeti;
+        if (yogunluk <= 0.001f) {
+            return;
+        }
 
         // ============ BLEND (YUMUŞATMA) AÇ ============
         RenderSystem.enableBlend();

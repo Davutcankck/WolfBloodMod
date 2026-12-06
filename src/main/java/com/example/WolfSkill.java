@@ -42,7 +42,7 @@ import java.util.Set;
 public enum WolfSkill {
 
     // ================= ÜST ELMAS: TEMEL DAL (Kök -> Çeviklik/İçgüdü -> Alfa) =================
-    VAHSI_UYANIS       ("vahsi_uyanis",        Dal.TEMEL,  0, 0, 0,  1,  "Vahşi Uyanış",         "Kurt kanının damarlardaki uyanışı. Tüm güçlerin başlangıcı."),
+    VAHSI_UYANIS       ("vahsi_uyanis",        Dal.TEMEL,  0, 0, 0,  1,  "Vahşi Uyanış",         "Damarlarındaki canavar uyandı."),
     HAYVANI_CEVIKLIK   ("hayvani_ceviklik",    Dal.TEMEL, -1, 1, 1,  2,  "Hayvani Çeviklik",     "Reflekslerin keskinleşir, hareket hızın artar.",                      "vahsi_uyanis"),
     YIRTICI_ICGUDU     ("yirtici_icgudu",      Dal.TEMEL,  1, 1, 1,  2,  "Yırtıcı İçgüdü",       "Avcı duyuların güçlenir, saldırı gücün artar.",                       "vahsi_uyanis"),
     ALFA_KURDU         ("alfa_kurdu",          Dal.TEMEL,  0, 2, 1,  7,  "Alfa Kurdu",           "Sürünün mutlak lideri. Bedenin güçlenir, kadim mühürlere kapı açar.", "hayvani_ceviklik", "yirtici_icgudu"),

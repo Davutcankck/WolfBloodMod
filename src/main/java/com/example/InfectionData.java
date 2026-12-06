@@ -49,7 +49,9 @@ public class InfectionData extends SavedData {
     }
 
     public void addInfected(UUID uuid) {
-        if (infectedPlayers.add(uuid)) {
+        boolean changed = infectedPlayers.add(uuid);
+        changed |= unlockedSkills.computeIfAbsent(uuid, k -> new HashSet<>()).add(WolfSkill.VAHSI_UYANIS.getId());
+        if (changed) {
             setDirty();
         }
     }
@@ -168,7 +170,15 @@ public class InfectionData extends SavedData {
     }
 
     public void resetSkills(UUID uuid) {
-        if (unlockedSkills.remove(uuid) != null) {
+        Set<String> removed = unlockedSkills.remove(uuid);
+        boolean changed = (removed != null);
+        if (isInfected(uuid)) {
+            Set<String> kokSet = new HashSet<>();
+            kokSet.add(WolfSkill.VAHSI_UYANIS.getId());
+            unlockedSkills.put(uuid, kokSet);
+            changed = true;
+        }
+        if (changed) {
             setDirty();
         }
     }
@@ -314,6 +324,11 @@ public class InfectionData extends SavedData {
         ListTag chaosList = tag.getList("chaos_unlocked_players", 8);
         for (int i = 0; i < chaosList.size(); i++) {
             data.chaosUnlockedPlayers.add(UUID.fromString(chaosList.getString(i)));
+        }
+
+        // Eski kayıtlarda enfekte olan oyuncuların Vahşi Uyanış kök düğümünü otomatik açık tut
+        for (UUID uuid : data.infectedPlayers) {
+            data.unlockedSkills.computeIfAbsent(uuid, k -> new HashSet<>()).add(WolfSkill.VAHSI_UYANIS.getId());
         }
 
         return data;

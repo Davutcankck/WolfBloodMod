@@ -11,20 +11,21 @@
 
 Modun **çekirdek mimarisi, dönüşüm sistemi, 22 yeteneklik 4 dallı yetenek ağacı, 1. ve 3. şahıs 3D görsel katmanları (göz, kulak, pençe, boy artışı), multiplayer senkronizasyonu ve `/wolfblood` test komutları tamamen çalışır ve hatasız derlenir durumdadır.**
 
-Mod şu an **Faz 1 (Çekirdek & Hata Temizliği) tamamlanmış, Faz 2 (Hayatta Kalma / Survival elde etme döngüsü) öncesinde** konumlanmaktadır.
+Mod şu an **Faz 2 (Survival Elde Etme, Dünya Üretimi, Çift Config & Üretim Döngüsü) tamamlanmış, Faz 3 (Aktif Yetenekler & Denge) öncesinde** konumlanmaktadır.
 
 | Alt Sistem | Durum | Seviye | Kısa Özet |
 | :--- | :---: | :---: | :--- |
 | **Enfeksiyon, Kuluçka & Dolunay Dönüşümü** | Çalışıyor | %95 | Kuluçka süresi, kontrol kaybı krizleri, dolunayda zorunlu dönüşüm, kalıcı kayıt (NBT) hazır. |
 | **Seviye, Rütbe & 22 Yeteneklik Ağaç** | Çalışıyor | %95 | 4 dal, 22 yetenek, tek vuruş hasar Mixin'i, Lv 1–23 dengeli XP eğrisi ve 8 rütbe tamamen bağlı. |
 | **Görsel Katmanlar (Göz, Kulak, Pençe, Boy)** | Çalışıyor | %90 | 3. şahıs + 1. şahıs ortak uzaylı pençe, Slim/Klasik kol uyumu, akıcı büyüme animasyonu hazır (pençe ince ayarı sonra geliştirilebilir). |
-| **Arayüz (GUI) & Kriz HUD Efektleri** | Çalışıyor | %85 | Kurt Paneli (`P`), tam ekran kaydırılabilir Yetenek Ağacı ve nabızlı damar/vinyet kriz efekti hazır. |
+| **Arayüz (GUI) & Kriz HUD Efektleri** | Çalışıyor | %85 | Kurt Paneli (`P`), tam ekran kaydırılabilir Yetenek Ağacı ve config destekli nabızlı damar/vinyet kriz efekti hazır. |
 | **Ağ (Networking) & Multiplayer Senkron** | Çalışıyor | %95 | Giriş, respawn, kuluçka bitişi, `PlayerLookup.tracking` ve `START_TRACKING` tam senkronize. |
 | **Yönetici / Test Komutları (`/wolfblood`)** | Çalışıyor | %100 | `infect`, `cure`, `xp add`, `level set`, `skills reset`, `fullmoon`, `status` eksiksiz. |
-| **Eşyalar & Üretim Tarifleri (Survival Döngüsü)** | Kısmi | %35 | 11 eşya ve 3 tarif hazır; ancak Survival'da sadece Kurt Dişi düşüyor. Diğer malzemelerin elde etme yolları (Faz 2) henüz eklenmedi. |
-| **Aktif Yetenekler & Kurt Adam Zayıflıkları** | Planlandı | %15 | Gümüş Hançer ek hasarı var; aktif tuş yetenekleri (Uluma/Atılım), etçil diyet ve arınma iksiri Faz 3'te eklenecek. |
+| **Çift Config (`server` + `client` JSON)** | Çalışıyor | %100 | `config/wolfblood-server.json` ve `config/wolfblood-client.json` ayrı dosyalar halinde hazır. |
+| **Eşyalar, Bloklar, Worldgen & Survival Döngüsü** | Çalışıyor | %95 | 12 eşya, 3 dünya bloğu (Gümüş Cevheri x2 + Kurt Otu Bitkisi), 12 tarif, Looting Kurt Dişi, dolunayda kurt formunda Ay Taşı (%1–%5) + sandıklar, Arınma İksiri (boş kova iadeli) hazır; Kaos Özü Enderman'dan kaldırıldı (yeni kaynak planlanıyor). |
+| **Aktif Yetenekler & Kurt Adam Zayıflıkları** | Planlandı | %15 | Gümüş Hançer ek hasarı var; aktif tuş yetenekleri (Uluma/Atılım/Kaos Kükremesi), etçil diyet ve Gümüş Mixin taşıması Faz 3'te eklenecek. |
 | **Başarımlar (Advancements) & Kalıcı HUD** | Planlandı | %0 | Ay fazı / cooldown HUD'ı ve başarım ağacı Faz 4'te eklenecek. |
-| **Özel Moblar & Dünya Üretimi** | Planlandı | %0 | Gümüş/Ay Taşı cevheri veya Alfa Kurt / Kurt Avcısı mobları Faz 2 & 5'te eklenecek. |
+| **Özel Moblar & Özel İksir Standı** | Planlandı | %0 | Vahşi Alfa Kurt (doğal ısırık enfeksiyonu dahil), Kurt Avcısı ve tüm mod iksirlerinin üretileceği **Özel WolfBlood İksir Standı** ileriki fazlarda eklenecek. |
 
 ---
 
@@ -119,21 +120,22 @@ Tüm 22 yetenek `WolfSkill.java` ve `WolfSkillPassives.java` (+ `LivingEntityHur
 
 ## 4. Eşyalar, Efektler ve Tarifler
 
-Creative menüsünde özel **`WolfBlood`** sekmesi altında 11 eşya kayıtlıdır (test artığı `probis` ve mükerrer `kaos_iksiri` kaldırılmıştır):
+Creative menüsünde özel **`WolfBlood`** sekmesi altında 12 eşya ve 3 dünya bloğu kayıtlıdır (test artığı `probis` ve mükerrer `kaos_iksiri` kaldırılmıştır):
 
 | Eşya ID (`wolfblood:...`) | Türkçe Adı | İşlev / Özellik | Survival Elde Etme Durumu |
 | :--- | :--- | :--- | :--- |
-| `kurt_disi` | Kurt Dişi | Üretim materyali | **Hazır:** Kurt öldürülünce `%25` şansla düşer. |
-| `kurt_otu` | Kurt Otu | Yenebilir (15 sn Hız II) + simya materyali | *Henüz yok (Faz 2)* |
-| `kurt_kani_iksiri` | Kurt Kanı İksiri | Dolunayda kullanılınca kurt adam kuluçkasını başlatır | *Henüz yok (Faz 2)* |
-| `kurt_kani_sisesi` | Kurt Kanı Şişesi | İçilebilir savaş iksiri (15 sn Güç II + 20 sn Hız II, 60 sn bekleme) | *Henüz yok (Faz 2)* |
-| `gumus` | Gümüş | Ham gümüş materyali | *Henüz yok (Faz 2)* |
-| `gumus_kulce` | Gümüş Külçe | İşlenmiş gümüş külçesi (silah/ritüel materyali) | *Henüz yok (Faz 2)* |
-| `gumus_hancer` | Gümüş Hançer | 130 dayanıklılık, hızlı hançer; kurt adamlara `+4` (2 kalp) ek gümüş yakma hasarı | **Tarif hazır:** `2 Gümüş Külçe + 1 Çubuk` |
-| `ay_tasi` | Ay Taşı | Kadim kristal üretim materyali | *Henüz yok (Faz 2)* |
-| `kaos_ozu` | Kaos Özü | Parıltılı nadir hiçlik materyali | *Henüz yok (Faz 2)* |
-| `kaos_muhru` | Kaos Mührü | Tek resmi Kaos katalizörü; enfekte + **Alfa Kurdu** açıkken Kaos dalını uyandırır | **Tarif hazır:** `Kaos Özü + Ay Taşı + Elmas` |
-| `sifa_merhemi` | Şifa Merhemi | Hızlı tüketim, `+8` can (4 kalp) iyileştirir, kase iade eder (30 sn bekleme) | **Tarif hazır:** `Kurt Dişi + Ay Taşı + Kase` |
+| `kurt_disi` | Kurt Dişi | Üretim materyali | **Hazır:** Kurt öldürülünce `%25` + Looting seviyesi başı `+%10`. |
+| `kurt_otu` | Kurt Otu | Yenebilir (15 sn Hız II) + simya materyali | **Hazır:** Tayga ve Orman biyomlarındaki `kurt_otu_bitkisi` bloğundan düşer. |
+| `kurt_kani_sisesi` | Kurt Kanı Şişesi | İçilebilir savaş iksiri (15 sn Güç II + 20 sn Hız II, 60 sn bekleme) | **Tarif hazır:** `Kurt Otu + Kurt Dişi + Cam Şişe`. |
+| `kurt_kani_iksiri` | Kurt Kanı İksiri | Dolunayda kullanılınca kurt adam kuluçkasını başlatır | **Tarif hazır:** `Kurt Kanı Şişesi + Kızıltaş + Fermente Örümcek Gözü`. |
+| `arinma_iksiri` | Arınma İksiri | Enfeksiyonu, kuluçkayı, dönüşümü, XP/yetenekleri ve Kaos Mührünü tamamen temizler (enfekte değilse tüketilmez; uyarı/onay paneli şimdilik yok, ileride değiştirilecek) | **Tarif hazır:** `Gümüş Külçe + Altın Elma + Ay Taşı + Süt Kovası` (vanilla `milk_bucket` crafting remainder ile boş kova `Items.BUCKET` otomatik geri döner). |
+| `gumus` | Ham Gümüş | Eritme materyali | **Hazır:** Taş & Deepslate Gümüş Cevheri bloklarından kazılır (Demir Kazma, Fortune/Silk Touch). |
+| `gumus_kulce` | Gümüş Külçe | İşlenmiş gümüş külçesi (silah/ritüel materyali) | **Tarif hazır:** Ham Gümüş veya cevheri Fırın/Maden Fırınında eriterek. |
+| `gumus_hancer` | Gümüş Hançer | 130 dayanıklılık, hızlı hançer; kurt adamlara `+4` (2 kalp) ek gümüş yakma hasarı | **Tarif hazır:** `2 Gümüş Külçe + 1 Çubuk`. |
+| `ay_tasi` | Ay Taşı | Kadim kristal üretim materyali | **Hazır:** Dolunay gecesi **kurt adam formundaki** oyuncu düşman mob öldürdüğünde `%1–%5` (varsayılan `%3`, Looting yok) + Zindan, Maden, Harabe Portal, Tapınak sandıkları. *(İleride özel Ay Taşı biyomu eklenmesi düşünülüyor.)* |
+| `kaos_ozu` | Kaos Özü | Parıltılı nadir hiçlik materyali | **Kısmi:** End Şehri hazine sandıkları. *(Enderman düşüşü kaldırıldı; yeni elde etme kaynağı planlanıyor.)* |
+| `kaos_muhru` | Kaos Mührü | Tek resmi Kaos katalizörü; enfekte + **Alfa Kurdu** açıkken Kaos dalını uyandırır | **Tarif hazır:** `Kaos Özü + Ay Taşı + Elmas`. |
+| `sifa_merhemi` | Şifa Merhemi | Hızlı tüketim, `+8` can (4 kalp) iyileştirir, kase iade eder (30 sn bekleme) | **Tarif hazır:** `Kurt Dişi + Ay Taşı + Kase`. |
 
 * **Özel Mob Efekti:** `wolfblood:enfeksiyon` (`InfectionEffect`) — Kuluçka sırasında HUD'da özel ikonla görünür.
 
@@ -198,15 +200,17 @@ Creative menüsünde özel **`WolfBlood`** sekmesi altında 11 eşya kayıtlıd�
 
 ## 8. Eksikler ve Sıradaki Fazlar (Yol Haritası)
 
-* **Öncelik 0 — Git Commit:** Mevcut Faz 1 + yeni eşya değişiklikleri henüz çalışma alanında duruyor; test sonrası commitlenmeli.
-* **Faz 2 — Survival Elde Etme & Üretim Döngüsü (En Kritik Eksik):**
-  * Kurt Kanı İksiri & Kurt Kanı Şişesi tarifleri, Kurt Otu / Gümüş / Ay Taşı / Kaos Özü için maden/ganimet/dolunay düşüş yolları, opsiyonel vahşi kurt ısırığı ile doğal enfeksiyon ve Arınma İksiri (tedavi).
+* **Tamamlandı — Öncelik 0 & Faz 2 (`faz-2-survival` dalı):** Çift JSON config (`wolfblood-server.json` & `wolfblood-client.json`), Gümüş Cevheri (Taş + Deepslate) ve Kurt Otu Bitkisi blok/worldgen/loot table'ları, tüm Survival iksir ve eritme tarifleri, Arınma İksiri (boş kova iadesi doğrulandı; uyarı/onay ekranı ileride eklenecek), Looting destekli Kurt Dişi, dolunay gecesi kurt adam formunda düşman öldürünce Ay Taşı (`%1–%5`, Looting yok) + sandık ganimetleri eklendi. Kaos Özü Enderman'dan kaldırıldı (End Şehri sandıkları duruyor, yeni elde etme kaynağı planlanıyor).
+* **Gelecek Tasarım Notları:**
+  * **Özel WolfBlood İksir Standı:** Şu an çalışma masasında yapılan tüm mod iksirleri (`Kurt Kanı Şişesi`, `Kurt Kanı İksiri`, `Arınma İksiri`, `Şifa Merhemi` vb.) ileride moda eklenecek özel **WolfBlood İksir/Simya Standı** bloğu üzerinden üretilecek şekilde taşınacaktır.
+  * **Olası Ay Taşı Biyomu:** İleride Ay Taşı ile bağlantılı özel bir biyom eklenmesi düşünülmektedir.
+  * **Kaos Özü Yeni Kaynağı:** Enderman düşüşü kaldırıldığı için ileride yeni bir elde etme mekaniği belirlenecektir.
 * **Faz 3 — Aktif Yetenekler & Denge:**
-  * Tuş atamalı aktif yetenekler (Uluma, Vahşi Atılım, Kaos Kükremesi), boş elle pençe saldırı bonusu, kurt adam zayıflıkları (gümüş yanığı, etçil diyet / açlık dengesi) ve yetenek sıfırlama eşyası.
+  * Gümüş Hançer ek hasarının `LivingEntityHurtMixin` içine taşınması, mevcut anahtar düğümlere bağlı aktif yetenekler (`Alfa Kurdu` → Uluma, `Göksel Kurt` → Vahşi Atılım, `Kaosun Enkarnasyonu` → Kaos Kükremesi), kurt adam zayıflıkları (gümüş, etçil diyet / açlık dengesi), dodge üst sınırı (`wolfblood-server.json`) ve yetenek sıfırlama eşyası.
 * **Faz 4 — Başarımlar (Advancements) & Minimal HUD:**
-  * Adım adım rehberlik eden `WolfBlood` başarım ağacı ve köşede ay fazı / bekleme süresi HUD göstergesi.
+  * Adım adım rehberlik eden `WolfBlood` başarım ağacı ve köşede ay fazı / bekleme süresi HUD göstergesi (`wolfblood-client.json` destekli).
 * **Faz 5 — Dünya İçeriği & Atmosfer Cilası:**
-  * Vahşi Alfa Kurt (dolunay mini-boss) ve Gümüş Hançerli Kurt Avcısı mobları, Kaos Mührü açıldığında mor göz parlaklığı, pençe vuruş parçacık izi ve pençe modeli ince ayarı.
+  * Vahşi Alfa Kurt (dolunay mini-boss + `dogalEnfeksiyonAcik` ısırık enfeksiyonu) ve Gümüş Hançerli Kurt Avcısı mobları, Kaos Mührü açıldığında mor göz parlaklığı, pençe vuruş parçacık izi, pençe modeli ince ayarı ve **Özel WolfBlood İksir Standı**.
 * **Faz 6 — Tam Çeviri & Sürüm Yayını:**
   * Java içindeki sabit Türkçe metinlerin `Component.translatable(...)` anahtarlarına taşınması (tam TR/EN destek) ve 2 istemcili sunucu testi sonrası final `.jar` derlemesi.
 
