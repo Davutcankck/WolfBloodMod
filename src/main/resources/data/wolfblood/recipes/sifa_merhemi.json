@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "wolfblood:kurt_disi"
+    },
+    {
+      "item": "wolfblood:ay_tasi"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "item": "wolfblood:sifa_merhemi",
+    "count": 1
+  }
+}

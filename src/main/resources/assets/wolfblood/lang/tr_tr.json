@@ -3,8 +3,6 @@
   "item.wolfblood.kurt_otu": "Kurt Otu",
   "item.wolfblood.kurt_disi": "Kurt Dişi",
   "item.wolfblood.kurt_kani_iksiri": "Kurt Kanı İksiri",
-  "item.wolfblood.kaos_iksiri": "Kaos İksiri",
-  "item.wolfblood.probis": "Probis",
   "item.wolfblood.kaos_muhru": "Kaos Mührü",
   "item.wolfblood.gumus_hancer": "Gümüş Hançer",
   "item.wolfblood.kurt_kani_sisesi": "Kurt Kanı Şişesi",
@@ -17,8 +15,13 @@
   "item.wolfblood.sifa_merhemi": "Şifa Merhemi",
   "item.wolfblood.sifa_merhemi.tooltip": "4 Kalp (8 Can) iyileştirir (30 sn bekleme süresi).",
   "item.wolfblood.sifa_merhemi.lore": "Kurt dişi ve ay taşının kadim şifalı özüyle harmanlanmış merhem.",
+  "effect.wolfblood.enfeksiyon": "Kurt Kanı Enfeksiyonu",
   "message.wolfblood.kaos_muhru.basarili": "Boşluğun fısıltısı damarlarına işlendi... Kaos Mührü uyandı!",
   "message.wolfblood.kaos_muhru.zaten_var": "Kaos Mührü zaten damarlarına işlenmiş durumda.",
   "message.wolfblood.kaos_muhru.kurt_degilsin": "Damarlarında kurt kanı olmadan Kaos Mührü kullanılamaz!",
-  "message.wolfblood.gumus_yakti": "Gümüş tenini dağlıyor!"
+  "message.wolfblood.kaos_muhru.alfa_gerekli": "Alfa Kurdu yeteneğini açmadan Kaos Mührünün gücüne dayanamazsın!",
+  "message.wolfblood.gumus_yakti": "Gümüş tenini dağlıyor!",
+  "category.wolfblood": "Wolf Blood",
+  "key.wolfblood.transform": "Kurt Adam Dönüşümü",
+  "key.wolfblood.panel": "Kurt Paneli"
 }

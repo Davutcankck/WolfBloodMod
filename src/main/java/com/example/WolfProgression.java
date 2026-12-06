@@ -88,7 +88,7 @@ public class WolfProgression {
 
     private static String redMesaji(WolfSkill yetenek, WolfSkill.Sonuc sonuc, Set<String> acik) {
         return switch (sonuc) {
-            case KATALIZOR_GEREKLI -> "Bu dal henüz uyanmadı. Kaos İksiri gerekli.";
+            case KATALIZOR_GEREKLI -> "Bu dal henüz uyanmadı. Kaos Mührü gerekli.";
             case ON_KOSUL_EKSIK -> "Önce şunları açmalısın: " + yetenek.getOnKosullar().stream()
                     .filter(on -> !on.acikMi(acik))
                     .map(WolfSkill::getAd)

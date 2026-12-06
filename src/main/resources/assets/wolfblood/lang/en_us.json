@@ -3,9 +3,7 @@
   "item.wolfblood.kurt_otu": "Wolf Herb",
   "item.wolfblood.kurt_disi": "Wolf Fang",
   "item.wolfblood.kurt_kani_iksiri": "Wolf Blood Potion",
-  "item.wolfblood.kaos_iksiri": "Chaos Elixir",
-  "item.wolfblood.probis": "Probis",
-  "effect.wolfblood.enfeksiyon": "Infection",
+  "effect.wolfblood.enfeksiyon": "Wolf Blood Infection",
   "item.wolfblood.kaos_muhru": "Chaos Seal",
   "item.wolfblood.gumus_hancer": "Silver Dagger",
   "item.wolfblood.kurt_kani_sisesi": "Bottle of Wolf Blood",
@@ -21,5 +19,9 @@
   "message.wolfblood.kaos_muhru.basarili": "The void's whisper weaves into your veins... The Chaos Seal awakens!",
   "message.wolfblood.kaos_muhru.zaten_var": "The Chaos Seal is already etched into your veins.",
   "message.wolfblood.kaos_muhru.kurt_degilsin": "The Chaos Seal cannot be wielded without wolf blood!",
-  "message.wolfblood.gumus_yakti": "Silver sears your flesh!"
+  "message.wolfblood.kaos_muhru.alfa_gerekli": "You must unlock the Alpha Wolf skill before enduring the Chaos Seal!",
+  "message.wolfblood.gumus_yakti": "Silver sears your flesh!",
+  "category.wolfblood": "Wolf Blood",
+  "key.wolfblood.transform": "Werewolf Transform",
+  "key.wolfblood.panel": "Wolf Panel"
 }
